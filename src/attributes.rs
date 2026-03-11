@@ -213,6 +213,12 @@ impl<W: Write> PartialGerberCode<W> for FileAttribute {
                     FileFunction::DrillMap => {
                         write!(writer, "Drillmap")?;
                     }
+                    FileFunction::Drawing(ref value) => {
+                        write!(writer, "Drawing")?;
+                        if let Some(value) = value {
+                            write!(writer, ",{}", value)?;
+                        }
+                    }
                     FileFunction::FabricationDrawing => {
                         write!(writer, "FabricationDrawing")?;
                     }
@@ -697,6 +703,7 @@ pub enum FileFunction {
 
     // "Drawing layers"
     DrillMap,
+    Drawing(Option<String>),
     FabricationDrawing,
     VCutMap,
     AssemblyDrawing(Position),

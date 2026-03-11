@@ -33,7 +33,7 @@ fn main() {
             code: 10,
             aperture: Aperture::Circle(Circle {
                 diameter: 0.01,
-                hole_diameter: None,
+                hole: None,
             }),
         })
         .into(),

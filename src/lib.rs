@@ -268,18 +268,26 @@ mod serialization_tests {
                 code: 10,
                 aperture: Aperture::Circle(Circle {
                     diameter: 4.0,
-                    hole_diameter: Some(2.0),
+                    hole: Some(StandardHole::Round(2.0)),
                 }),
             };
             let ad2 = ApertureDefinition {
                 code: 11,
                 aperture: Aperture::Circle(Circle {
                     diameter: 4.5,
-                    hole_diameter: None,
+                    hole: None,
+                }),
+            };
+            let ad3 = ApertureDefinition {
+                code: 12,
+                aperture: Aperture::Circle(Circle {
+                    diameter: 4.5,
+                    hole: Some(StandardHole::Rectangular { x: 1.0, y: 0.5 }),
                 }),
             };
             assert_partial_code!(ad1, "10C,4X2");
             assert_partial_code!(ad2, "11C,4.5");
+            assert_partial_code!(ad3, "12C,4.5X1X0.5");
         }
 
         #[test]
@@ -289,7 +297,7 @@ mod serialization_tests {
                 aperture: Aperture::Rectangle(Rectangular {
                     x: 1.5,
                     y: 2.25,
-                    hole_diameter: Some(3.8),
+                    hole: Some(StandardHole::Round(3.8)),
                 }),
             };
             let ad2 = ApertureDefinition {
@@ -297,7 +305,7 @@ mod serialization_tests {
                 aperture: Aperture::Rectangle(Rectangular {
                     x: 1.0,
                     y: 1.0,
-                    hole_diameter: None,
+                    hole: None,
                 }),
             };
             let ad3 = ApertureDefinition {
@@ -305,12 +313,21 @@ mod serialization_tests {
                 aperture: Aperture::Obround(Rectangular {
                     x: 2.0,
                     y: 4.5,
-                    hole_diameter: None,
+                    hole: None,
+                }),
+            };
+            let ad4 = ApertureDefinition {
+                code: 15,
+                aperture: Aperture::Rectangle(Rectangular {
+                    x: 2.0,
+                    y: 3.0,
+                    hole: Some(StandardHole::Rectangular { x: 0.5, y: 0.25 }),
                 }),
             };
             assert_partial_code!(ad1, "12R,1.5X2.25X3.8");
             assert_partial_code!(ad2, "13R,1X1");
             assert_partial_code!(ad3, "14O,2X4.5");
+            assert_partial_code!(ad4, "15R,2X3X0.5X0.25");
         }
 
         #[test]
@@ -321,7 +338,7 @@ mod serialization_tests {
                     diameter: 4.5,
                     vertices: 3,
                     rotation: None,
-                    hole_diameter: None,
+                    hole: None,
                 }),
             };
             let ad2 = ApertureDefinition {
@@ -330,7 +347,7 @@ mod serialization_tests {
                     diameter: 5.0,
                     vertices: 4,
                     rotation: Some(30.6),
-                    hole_diameter: None,
+                    hole: None,
                 }),
             };
             let ad3 = ApertureDefinition {
@@ -339,12 +356,22 @@ mod serialization_tests {
                     diameter: 5.5,
                     vertices: 5,
                     rotation: None,
-                    hole_diameter: Some(1.8),
+                    hole: Some(StandardHole::Round(1.8)),
+                }),
+            };
+            let ad4 = ApertureDefinition {
+                code: 18,
+                aperture: Aperture::Polygon(Polygon {
+                    diameter: 6.5,
+                    vertices: 6,
+                    rotation: Some(30.0),
+                    hole: Some(StandardHole::Rectangular { x: 1.2, y: 0.8 }),
                 }),
             };
             assert_partial_code!(ad1, "15P,4.5X3");
             assert_partial_code!(ad2, "16P,5X4X30.6");
             assert_partial_code!(ad3, "17P,5.5X5X0X1.8");
+            assert_partial_code!(ad4, "18P,6.5X6X30X1.2X0.8");
         }
 
         #[test]
@@ -817,6 +844,18 @@ mod serialization_tests {
             test_position!(test_pads, Pads, "Pads");
             test_string!(test_other, Other, "Other");
             test_simple!(test_drillmap, DrillMap, "Drillmap");
+            #[test]
+            fn test_drawing() {
+                let func = ExtendedCode::FileAttribute(FileAttribute::FileFunction(
+                    FileFunction::Drawing(None),
+                ));
+                assert_code!(func, "%TF.FileFunction,Drawing*%\n");
+
+                let func = ExtendedCode::FileAttribute(FileAttribute::FileFunction(
+                    FileFunction::Drawing(Some("Legacy".to_string())),
+                ));
+                assert_code!(func, "%TF.FileFunction,Drawing,Legacy*%\n");
+            }
             test_simple!(
                 test_fabricationdrawing,
                 FabricationDrawing,

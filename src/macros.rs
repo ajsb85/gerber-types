@@ -194,6 +194,7 @@ pub enum MacroContent {
     Circle(CirclePrimitive),
     VectorLine(VectorLinePrimitive),
     CenterLine(CenterLinePrimitive),
+    LowerLeftLine(LowerLeftLinePrimitive),
     Outline(OutlinePrimitive),
     Polygon(PolygonPrimitive),
     Moire(MoirePrimitive),
@@ -212,6 +213,7 @@ impl<W: Write> PartialGerberCode<W> for MacroContent {
             MacroContent::Circle(ref c) => c.serialize_partial(writer)?,
             MacroContent::VectorLine(ref vl) => vl.serialize_partial(writer)?,
             MacroContent::CenterLine(ref cl) => cl.serialize_partial(writer)?,
+            MacroContent::LowerLeftLine(ref ll) => ll.serialize_partial(writer)?,
             MacroContent::Outline(ref o) => o.serialize_partial(writer)?,
             MacroContent::Polygon(ref p) => p.serialize_partial(writer)?,
             MacroContent::Moire(ref m) => m.serialize_partial(writer)?,
@@ -236,6 +238,11 @@ macro_rules! impl_into {
 impl_into!(MacroContent, CirclePrimitive, MacroContent::Circle);
 impl_into!(MacroContent, VectorLinePrimitive, MacroContent::VectorLine);
 impl_into!(MacroContent, CenterLinePrimitive, MacroContent::CenterLine);
+impl_into!(
+    MacroContent,
+    LowerLeftLinePrimitive,
+    MacroContent::LowerLeftLine
+);
 impl_into!(MacroContent, OutlinePrimitive, MacroContent::Outline);
 impl_into!(MacroContent, PolygonPrimitive, MacroContent::Polygon);
 impl_into!(MacroContent, MoirePrimitive, MacroContent::Moire);
@@ -544,6 +551,70 @@ impl<W: Write> PartialGerberCode<W> for OutlinePrimitive {
             y.serialize_partial(writer)?;
             writeln!(writer, ",")?;
         }
+        self.angle.serialize_partial(writer)?;
+        write!(writer, "*")?;
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LowerLeftLinePrimitive {
+    /// Exposure off/on (0/1)
+    pub exposure: MacroBoolean,
+
+    /// Rectangle width, a decimal >= 0
+    pub width: MacroDecimal,
+
+    /// Rectangle height, a decimal >= 0
+    pub height: MacroDecimal,
+
+    /// X and Y coordinates of the lower-left corner, decimals
+    pub lower_left: (MacroDecimal, MacroDecimal),
+
+    /// Rotation angle around the macro origin
+    pub angle: MacroDecimal,
+}
+
+impl LowerLeftLinePrimitive {
+    pub fn new(width: MacroDecimal, height: MacroDecimal) -> Self {
+        LowerLeftLinePrimitive {
+            exposure: MacroBoolean::Value(true),
+            width,
+            height,
+            lower_left: (MacroDecimal::Value(0.0), MacroDecimal::Value(0.0)),
+            angle: MacroDecimal::Value(0.0),
+        }
+    }
+
+    pub fn with_exposure(mut self, exposure: MacroBoolean) -> Self {
+        self.exposure = exposure;
+        self
+    }
+
+    pub fn with_lower_left(mut self, lower_left: (MacroDecimal, MacroDecimal)) -> Self {
+        self.lower_left = lower_left;
+        self
+    }
+
+    pub fn with_angle(mut self, angle: MacroDecimal) -> Self {
+        self.angle = angle;
+        self
+    }
+}
+
+impl<W: Write> PartialGerberCode<W> for LowerLeftLinePrimitive {
+    fn serialize_partial(&self, writer: &mut W) -> GerberResult<()> {
+        write!(writer, "22,")?;
+        self.exposure.serialize_partial(writer)?;
+        write!(writer, ",")?;
+        self.width.serialize_partial(writer)?;
+        write!(writer, ",")?;
+        self.height.serialize_partial(writer)?;
+        write!(writer, ",")?;
+        self.lower_left.0.serialize_partial(writer)?;
+        write!(writer, ",")?;
+        self.lower_left.1.serialize_partial(writer)?;
+        write!(writer, ",")?;
         self.angle.serialize_partial(writer)?;
         write!(writer, "*")?;
         Ok(())
@@ -947,6 +1018,18 @@ mod test {
             angle: Value(30.0),
         };
         assert_partial_code!(line, "21,1,6.8,1.2,3.4,0.6,30*");
+    }
+
+    #[test]
+    fn test_lower_left_line_primitive_codegen() {
+        let line = LowerLeftLinePrimitive {
+            exposure: MacroBoolean::Value(true),
+            width: Value(6.8),
+            height: Value(1.2),
+            lower_left: (Value(0.0), Value(0.0)),
+            angle: Value(30.0),
+        };
+        assert_partial_code!(line, "22,1,6.8,1.2,0,0,30*");
     }
 
     #[test]

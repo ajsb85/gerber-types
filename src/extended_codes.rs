@@ -101,35 +101,60 @@ impl<W: Write> PartialGerberCode<W> for Aperture {
 // Circle
 
 #[derive(Debug, Clone, PartialEq)]
+pub enum StandardHole {
+    Round(f64),
+    Rectangular { x: f64, y: f64 },
+}
+
+impl StandardHole {
+    fn serialize_partial<W: Write>(&self, writer: &mut W) -> GerberResult<()> {
+        match self {
+            StandardHole::Round(diameter) => write!(writer, "{}", diameter)?,
+            StandardHole::Rectangular { x, y } => write!(writer, "{}X{}", x, y)?,
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Circle {
     pub diameter: f64,
-    pub hole_diameter: Option<f64>,
+    pub hole: Option<StandardHole>,
 }
 
 impl Circle {
     pub fn new(diameter: f64) -> Self {
         Circle {
             diameter,
-            hole_diameter: None,
+            hole: None,
         }
     }
 
     pub fn with_hole(diameter: f64, hole_diameter: f64) -> Self {
         Circle {
             diameter,
-            hole_diameter: Some(hole_diameter),
+            hole: Some(StandardHole::Round(hole_diameter)),
+        }
+    }
+
+    pub fn with_rectangular_hole(diameter: f64, hole_x: f64, hole_y: f64) -> Self {
+        Circle {
+            diameter,
+            hole: Some(StandardHole::Rectangular {
+                x: hole_x,
+                y: hole_y,
+            }),
         }
     }
 }
 
 impl<W: Write> PartialGerberCode<W> for Circle {
     fn serialize_partial(&self, writer: &mut W) -> GerberResult<()> {
-        match self.hole_diameter {
-            Some(hole_diameter) => {
-                write!(writer, "{}X{}", self.diameter, hole_diameter)?;
-            }
-            None => write!(writer, "{}", self.diameter)?,
-        };
+        write!(writer, "{}", self.diameter)?;
+        if let Some(hole) = &self.hole {
+            write!(writer, "X")?;
+            hole.serialize_partial(writer)?;
+        }
         Ok(())
     }
 }
@@ -140,7 +165,7 @@ impl<W: Write> PartialGerberCode<W> for Circle {
 pub struct Rectangular {
     pub x: f64,
     pub y: f64,
-    pub hole_diameter: Option<f64>,
+    pub hole: Option<StandardHole>,
 }
 
 impl Rectangular {
@@ -148,7 +173,7 @@ impl Rectangular {
         Rectangular {
             x,
             y,
-            hole_diameter: None,
+            hole: None,
         }
     }
 
@@ -156,17 +181,29 @@ impl Rectangular {
         Rectangular {
             x,
             y,
-            hole_diameter: Some(hole_diameter),
+            hole: Some(StandardHole::Round(hole_diameter)),
+        }
+    }
+
+    pub fn with_rectangular_hole(x: f64, y: f64, hole_x: f64, hole_y: f64) -> Self {
+        Rectangular {
+            x,
+            y,
+            hole: Some(StandardHole::Rectangular {
+                x: hole_x,
+                y: hole_y,
+            }),
         }
     }
 }
 
 impl<W: Write> PartialGerberCode<W> for Rectangular {
     fn serialize_partial(&self, writer: &mut W) -> GerberResult<()> {
-        match self.hole_diameter {
-            Some(hole_diameter) => write!(writer, "{}X{}X{}", self.x, self.y, hole_diameter)?,
-            None => write!(writer, "{}X{}", self.x, self.y)?,
-        };
+        write!(writer, "{}X{}", self.x, self.y)?;
+        if let Some(hole) = &self.hole {
+            write!(writer, "X")?;
+            hole.serialize_partial(writer)?;
+        }
         Ok(())
     }
 }
@@ -178,7 +215,7 @@ pub struct Polygon {
     pub diameter: f64,
     pub vertices: u8, // 3--12
     pub rotation: Option<f64>,
-    pub hole_diameter: Option<f64>,
+    pub hole: Option<StandardHole>,
 }
 
 impl Polygon {
@@ -187,7 +224,7 @@ impl Polygon {
             diameter,
             vertices,
             rotation: None,
-            hole_diameter: None,
+            hole: None,
         }
     }
 
@@ -200,18 +237,31 @@ impl Polygon {
         self.diameter = diameter;
         self
     }
+
+    pub fn with_hole(mut self, hole_diameter: f64) -> Self {
+        self.hole = Some(StandardHole::Round(hole_diameter));
+        self
+    }
+
+    pub fn with_rectangular_hole(mut self, hole_x: f64, hole_y: f64) -> Self {
+        self.hole = Some(StandardHole::Rectangular {
+            x: hole_x,
+            y: hole_y,
+        });
+        self
+    }
 }
 
 impl<W: Write> PartialGerberCode<W> for Polygon {
     fn serialize_partial(&self, writer: &mut W) -> GerberResult<()> {
-        match (self.rotation, self.hole_diameter) {
-            (Some(rot), Some(hd)) => {
-                write!(writer, "{}X{}X{}X{}", self.diameter, self.vertices, rot, hd)?
-            }
-            (Some(rot), None) => write!(writer, "{}X{}X{}", self.diameter, self.vertices, rot)?,
-            (None, Some(hd)) => write!(writer, "{}X{}X0X{}", self.diameter, self.vertices, hd)?,
-            (None, None) => write!(writer, "{}X{}", self.diameter, self.vertices)?,
-        };
+        write!(writer, "{}X{}", self.diameter, self.vertices)?;
+        if self.rotation.is_some() || self.hole.is_some() {
+            write!(writer, "X{}", self.rotation.unwrap_or(0.0))?;
+        }
+        if let Some(hole) = &self.hole {
+            write!(writer, "X")?;
+            hole.serialize_partial(writer)?;
+        }
         Ok(())
     }
 }
@@ -338,7 +388,7 @@ mod test {
         let r2 = Rectangular {
             x: 2.0,
             y: 3.0,
-            hole_diameter: None,
+            hole: None,
         };
         assert_eq!(r1, r2);
     }
@@ -349,7 +399,7 @@ mod test {
         let r2 = Rectangular {
             x: 3.0,
             y: 2.0,
-            hole_diameter: Some(1.0),
+            hole: Some(StandardHole::Round(1.0)),
         };
         assert_eq!(r1, r2);
     }
@@ -359,7 +409,7 @@ mod test {
         let c1 = Circle::new(3.0);
         let c2 = Circle {
             diameter: 3.0,
-            hole_diameter: None,
+            hole: None,
         };
         assert_eq!(c1, c2);
     }
@@ -369,7 +419,17 @@ mod test {
         let c1 = Circle::with_hole(3.0, 1.0);
         let c2 = Circle {
             diameter: 3.0,
-            hole_diameter: Some(1.0),
+            hole: Some(StandardHole::Round(1.0)),
+        };
+        assert_eq!(c1, c2);
+    }
+
+    #[test]
+    fn test_circle_with_rectangular_hole() {
+        let c1 = Circle::with_rectangular_hole(3.0, 1.0, 0.5);
+        let c2 = Circle {
+            diameter: 3.0,
+            hole: Some(StandardHole::Rectangular { x: 1.0, y: 0.5 }),
         };
         assert_eq!(c1, c2);
     }
@@ -381,7 +441,7 @@ mod test {
             diameter: 3.0,
             vertices: 4,
             rotation: Some(45.0),
-            hole_diameter: None,
+            hole: None,
         };
         assert_eq!(p1, p2);
     }

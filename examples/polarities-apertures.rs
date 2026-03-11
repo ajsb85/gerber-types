@@ -57,7 +57,7 @@ fn main() {
             code: 10,
             aperture: Aperture::Circle(Circle {
                 diameter: 0.01,
-                hole_diameter: None,
+                hole: None,
             }),
         })
         .into(),
@@ -65,7 +65,7 @@ fn main() {
             code: 11,
             aperture: Aperture::Circle(Circle {
                 diameter: 0.06,
-                hole_diameter: None,
+                hole: None,
             }),
         })
         .into(),
@@ -74,7 +74,7 @@ fn main() {
             aperture: Aperture::Rectangle(Rectangular {
                 x: 0.06,
                 y: 0.06,
-                hole_diameter: None,
+                hole: None,
             }),
         })
         .into(),
@@ -83,7 +83,7 @@ fn main() {
             aperture: Aperture::Rectangle(Rectangular {
                 x: 0.04,
                 y: 0.1,
-                hole_diameter: None,
+                hole: None,
             }),
         })
         .into(),
@@ -92,7 +92,7 @@ fn main() {
             aperture: Aperture::Rectangle(Rectangular {
                 x: 0.1,
                 y: 0.04,
-                hole_diameter: None,
+                hole: None,
             }),
         })
         .into(),
@@ -101,7 +101,7 @@ fn main() {
             aperture: Aperture::Obround(Rectangular {
                 x: 0.04,
                 y: 0.1,
-                hole_diameter: None,
+                hole: None,
             }),
         })
         .into(),
@@ -111,7 +111,7 @@ fn main() {
                 diameter: 0.1,
                 vertices: 3,
                 rotation: None,
-                hole_diameter: None,
+                hole: None,
             }),
         })
         .into(),
