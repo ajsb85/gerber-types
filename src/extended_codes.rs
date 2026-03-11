@@ -170,11 +170,7 @@ pub struct Rectangular {
 
 impl Rectangular {
     pub fn new(x: f64, y: f64) -> Self {
-        Rectangular {
-            x,
-            y,
-            hole: None,
-        }
+        Rectangular { x, y, hole: None }
     }
 
     pub fn with_hole(x: f64, y: f64, hole_diameter: f64) -> Self {

@@ -146,6 +146,67 @@ mod serialization_tests {
     }
 
     #[test]
+    fn test_recent_feature_codegen_batch() {
+        let commands = vec![
+            Command::ExtendedCode(ExtendedCode::ApertureDefinition(ApertureDefinition::new(
+                15,
+                Aperture::Rectangle(Rectangular::with_rectangular_hole(2.0, 3.0, 0.5, 0.25)),
+            ))),
+            Command::ExtendedCode(ExtendedCode::ApertureMacro(ApertureMacro {
+                name: "LLBOX".to_string(),
+                content: vec![MacroContent::LowerLeftLine(LowerLeftLinePrimitive {
+                    exposure: MacroBoolean::Value(true),
+                    width: 0.8.into(),
+                    height: 0.4.into(),
+                    lower_left: ((-0.4).into(), (-0.2).into()),
+                    angle: 0.0.into(),
+                })],
+            })),
+            Command::ExtendedCode(ExtendedCode::FileAttribute(FileAttribute::FileFunction(
+                FileFunction::KeepOut(Position::Top),
+            ))),
+            Command::ExtendedCode(ExtendedCode::FileAttribute(FileAttribute::FileFunction(
+                FileFunction::Drawing(Some("Legacy".to_string())),
+            ))),
+            Command::ExtendedCode(ExtendedCode::ApertureAttribute(
+                ApertureAttribute::FlashText {
+                    text: "L1".to_string(),
+                    mode: TextMode::Characters,
+                    mirroring: None,
+                    font: Some("Courier".to_string()),
+                    size: Some(10),
+                    comment: Some("Top layer".to_string()),
+                },
+            )),
+            Command::ExtendedCode(ExtendedCode::ObjectAttribute(
+                ObjectAttribute::ComponentCharacteristics(ComponentCharacteristics::Supplier(
+                    vec![
+                        SupplierPart {
+                            supplier_name: "Mouser".to_string(),
+                            supplier_part_reference: "123-ABC".to_string(),
+                        },
+                        SupplierPart {
+                            supplier_name: "Digikey".to_string(),
+                            supplier_part_reference: "456-DEF".to_string(),
+                        },
+                    ],
+                )),
+            )),
+        ];
+
+        assert_code!(
+            commands,
+            "%ADD15R,2X3X0.5X0.25*%\n\
+%AMLLBOX*\n\
+22,1,0.8,0.4,-0.4,-0.2,0*%\n\
+%TF.FileFunction,Keepout,Top*%\n\
+%TF.FileFunction,Drawing,Legacy*%\n\
+%TA.FlashText,L1,C,,Courier,10,Top layer*%\n\
+%TO.CSup,Mouser,123-ABC,Digikey,456-DEF*%\n"
+        );
+    }
+
+    #[test]
     fn test_interpolation_mode() {
         let mut commands = Vec::new();
         let c1 = GCode::InterpolationMode(InterpolationMode::Linear);
